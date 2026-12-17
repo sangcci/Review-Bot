@@ -2,10 +2,21 @@ import re
 from datetime import datetime
 from typing import Any
 
-from github import Auth, Github
+from github import Auth, Github, GithubIntegration
 from github.PullRequest import PullRequest as GhPullRequest
 
+from reviewbot.config import Settings
 from reviewbot.domain import Comment, InlineComment, PostedComment, PullRequest
+
+
+def make_auth(settings: Settings) -> Auth.Auth | None:
+    """App ID가 있으면 GitHub App으로, 없으면 GITHUB_TOKEN으로 인증한다."""
+    if settings.github_app_id:
+        app = Auth.AppAuth(settings.github_app_id, settings.github_app_private_key_path.read_text())
+        owner, name = settings.repo.split("/")
+        installation = GithubIntegration(auth=app).get_repo_installation(owner, name)
+        return app.get_installation_auth(installation.id)
+    return Auth.Token(settings.github_token) if settings.github_token else None
 
 
 def _number(url: str) -> int:
@@ -66,13 +77,19 @@ def _convert(pr: GhPullRequest) -> PullRequest:
         base_sha=pr.base.sha,
         head_sha=pr.head.sha,
         draft=pr.draft,
+        created_at=pr.created_at,
     )
 
 
 class GitHubClient:
-    def __init__(self, repo: str, token: str | None) -> None:
-        client = Github(auth=Auth.Token(token) if token else None)
+    def __init__(self, repo: str, auth: Auth.Auth | None) -> None:
+        self._auth = auth
+        client = Github(auth=auth)
         self._repo = client.get_repo(repo, lazy=True)
+
+    def token(self) -> str | None:
+        """git에 넘길 토큰. App 토큰은 1시간 뒤 만료되므로 쓸 때마다 받는다."""
+        return self._auth.token if self._auth else None
 
     def get(self, number: int) -> PullRequest:
         return _convert(self._repo.get_pull(number))

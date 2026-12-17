@@ -6,7 +6,7 @@ import time
 from reviewbot import feedback, stats
 from reviewbot.claude import ClaudeCode
 from reviewbot.config import Settings
-from reviewbot.github import GitHubClient
+from reviewbot.github import GitHubClient, make_auth
 from reviewbot.pipeline import Pipeline
 from reviewbot.responder import Responder, is_call
 from reviewbot.store import Store
@@ -31,6 +31,22 @@ def answer_calls(
             log.exception("답변 실패: #%s comment %s", c.pr, c.id)
 
 
+def review_new(settings: Settings, github: GitHubClient, pipeline: Pipeline, store: Store) -> None:
+    since = store.watch_since()
+    done = store.attempted()
+    for pr in github.open_pulls():
+        # watch를 켜기 전부터 열려 있던 PR까지 리뷰하면 구독 한도를 한 번에 쓴다.
+        if pr.draft or pr.number in done or pr.created_at < since:
+            continue
+        if settings.author_set and pr.author not in settings.author_set:
+            continue
+        log.info("리뷰: #%s %s", pr.number, pr.head_sha[:7])
+        try:
+            pipeline.run(pr, pr.head_sha, settings.dry_run, watch=True)
+        except Exception:
+            log.exception("리뷰 실패: #%s", pr.number)
+
+
 def watch(
     settings: Settings,
     github: GitHubClient,
@@ -41,17 +57,7 @@ def watch(
     log.info("watch 시작: %s, dry_run=%s", settings.repo, settings.dry_run)
     while True:
         try:
-            done = store.attempted()
-            for pr in github.open_pulls():
-                if pr.draft or pr.number in done:
-                    continue
-                if settings.author_set and pr.author not in settings.author_set:
-                    continue
-                log.info("리뷰: #%s %s", pr.number, pr.head_sha[:7])
-                try:
-                    pipeline.run(pr, pr.head_sha, settings.dry_run, watch=True)
-                except Exception:
-                    log.exception("리뷰 실패: #%s", pr.number)
+            review_new(settings, github, pipeline, store)
             answer_calls(settings, github, responder, store)
         except Exception:
             log.exception("polling 실패")
@@ -88,7 +94,7 @@ def main() -> None:
         print(stats.summarize(store.records(), rows))
         return
 
-    github = GitHubClient(settings.repo, settings.github_token)
+    github = GitHubClient(settings.repo, make_auth(settings))
     if args.command == "feedback":
         rows = feedback.collect(github.review_comments())
         feedback.save(rows, feedback_path)

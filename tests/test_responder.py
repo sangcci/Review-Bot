@@ -43,7 +43,14 @@ def test_call_is_answered_once(tmp_path):
     github = MagicMock()
     github.comments_since.return_value = [comment()]
     github.get.return_value = PullRequest(
-        number=1, title="", body="", author="dev", base_sha="a", head_sha="b", draft=False
+        number=1,
+        title="",
+        body="",
+        author="dev",
+        base_sha="a",
+        head_sha="b",
+        draft=False,
+        created_at=datetime.now(UTC),
     )
     responder = MagicMock()
     responder.run.side_effect = lambda *_, comment_id, **__: store.append_reply(
@@ -124,7 +131,14 @@ def test_failed_call_does_not_block_later_calls(tmp_path):
     github.get.side_effect = [
         RuntimeError("조회 실패"),
         PullRequest(
-            number=2, title="", body="", author="dev", base_sha="a", head_sha="b", draft=False
+            number=2,
+            title="",
+            body="",
+            author="dev",
+            base_sha="a",
+            head_sha="b",
+            draft=False,
+            created_at=datetime.now(UTC),
         ),
     ]
     responder = MagicMock()

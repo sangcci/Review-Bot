@@ -5,15 +5,17 @@ Claude Code로 PR을 리뷰하고 제안 코멘트를 남기는 봇입니다. �
 ## 구조
 
 ```text
-Trigger   review 명령 또는 watch polling
+Trigger   review 명령 또는 watch polling (watch를 켠 뒤 올라온 PR)
    |
 Context   PR commit checkout, diff 생성, docs 저장소 checkout     checkout.py
    |
-Review    claude -p (Read, Grep, Glob만 허용), findings JSON      claude.py, prompts.py
+Review    claude -p (Read, Grep, Glob만 허용), 라벨 없는 후보     claude.py, prompts.py
    |
-Verify    claude -p, 근거 없는 지적 탈락                         claude.py, prompts.py
+Classify  claude -p, 후보마다 사실에 답함                        claude.py, prompts.py
    |
-Publish   표지 보정, 개수 제한, COMMENT 리뷰 게시                publisher.py, github.py
+Label     답으로 필수, 제안, 질문, 버림을 결정                   classify.py
+   |
+Publish   개수 제한, COMMENT 리뷰 게시                           publisher.py, github.py
    |
 Log       실행 기록과 지표 저장                                  store.py
 ```
@@ -32,7 +34,7 @@ Claude Code는 `--restricted`로 실행하므로 명령 실행과 파일 수정 
 ## Docker로 실행
 
 1. `claude setup-token`으로 구독 계정의 토큰을 발급합니다.
-2. `.env.example`을 `.env`로 복사하고 `CLAUDE_CODE_OAUTH_TOKEN`, `GITHUB_TOKEN`을 채웁니다.
+2. `.env.example`을 `.env`로 복사하고 `CLAUDE_CODE_OAUTH_TOKEN`을 채웁니다. 코멘트를 게시하려면 GitHub App 또는 `GITHUB_TOKEN`도 설정합니다. 순서는 [배포 가이드](docs/operations/deployment.md)에 있습니다.
 3. 실행합니다.
 
 ```bash
@@ -56,7 +58,7 @@ docker compose logs -f
 | `reviewbot review <번호> --sha <commit>` | 과거 commit 시점으로 리뷰 (평가용). docs 저장소는 현재 시점 |
 | `reviewbot review <번호> --post` | 리뷰를 GitHub에 게시 |
 | `reviewbot reply <번호> "<메시지>"` | 호출에 대한 답변을 만들어 출력. 인라인 스레드면 `--thread <첫 코멘트 id>`, 게시는 `--post` |
-| `reviewbot watch` | 열린 PR을 polling. PR당 한 번 전체 리뷰하고, 이후에는 호출받았을 때 답변 |
+| `reviewbot watch` | polling. watch를 켠 뒤 올라온 PR을 한 번 전체 리뷰하고, 이후에는 호출받았을 때 답변 |
 | `reviewbot feedback` | 게시한 인라인 코멘트의 답글, 반응, outdated 여부를 수집 |
 | `reviewbot stats` | 실행 기록과 feedback 요약 |
 

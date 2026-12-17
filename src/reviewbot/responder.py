@@ -31,9 +31,9 @@ class Responder:
         self._claude = claude
         self._store = store
         repos = settings.data_dir.resolve() / "repos"
-        token = settings.github_token
-        self._code = Checkout(settings.repo, repos / "code", token)
-        self._docs = Checkout(settings.docs_repo, repos / "docs", token)
+        self._code = Checkout(settings.repo, repos / "code", github.token)
+        # docs 저장소는 App 설치 대상이 아니다. 공개 저장소라 토큰 없이 읽는다.
+        self._docs = Checkout(settings.docs_repo, repos / "docs", lambda: settings.github_token)
 
     def run(
         self,

@@ -8,9 +8,45 @@ sidebar_label: 리뷰 봇 아키텍처
 
 봇은 읽고 말하고, 고치는 것과 approve는 사람이 한다.
 
-## 1. 기본 리뷰
+## 1. 어디서 돌아가나
 
-PR이 열리면 한 번 전체 리뷰를 한다. LLM은 후보를 찾고 후보에 대한 사실을 답한다. 라벨을 정하는 것과 GitHub에 쓰는 것은 Python 코드다.
+봇은 노트북의 Docker에서 돈다. GitHub가 노트북을 부르는 일은 없고, 노트북이 1분에 한 번 GitHub에 물어본다. 그래서 billit-server에 workflow 파일이나 webhook을 두지 않는다.
+
+```mermaid
+flowchart LR
+    subgraph github["GitHub"]
+        server["billit-server<br/>PR, 코멘트"]
+        docsrepo["billit-docs<br/>정책서, 설계서, API 스펙"]
+    end
+    subgraph laptop["노트북"]
+        watch["reviewbot<br/>Docker, watch"]
+        secrets[("App private key<br/>Claude 구독 토큰")]
+    end
+    claude["Claude<br/>Sonnet 5.5, 구독 계정"]
+
+    watch -->|1. 새 PR, 새 호출 있나?| server
+    docsrepo -->|2. 읽기| watch
+    watch -->|3. 리뷰, 분류, 답변| claude
+    watch -->|"4. billit-reviewbot[bot]으로 코멘트"| server
+    secrets -.-> watch
+
+    classDef python fill:#0f766e,stroke:#0f766e,color:#ffffff
+    classDef claude fill:#1b5192,stroke:#1b5192,color:#ffffff
+    classDef store fill:#5b6b68,stroke:#5b6b68,color:#ffffff
+    class watch python
+    class claude claude
+    class server,docsrepo,secrets store
+```
+
+| 자격 증명 | 두는 곳 | 쓰는 곳 |
+| --- | --- | --- |
+| GitHub App private key | 노트북의 `secrets/` | 1시간짜리 토큰을 발급받아 billit-server를 읽고 코멘트를 씀 |
+| Claude 구독 토큰 | 노트북의 `.env` | Claude Code 실행 |
+| 없음 | | billit-docs는 공개 저장소라 인증 없이 읽음 |
+
+## 2. 기본 리뷰
+
+watch를 켠 뒤에 올라온 PR을 한 번 전체 리뷰한다. LLM은 후보를 찾고 후보에 대한 사실을 답한다. 라벨을 정하는 것과 GitHub에 쓰는 것은 Python 코드다.
 
 ```mermaid
 flowchart TD
@@ -27,7 +63,7 @@ flowchart TD
     author["6. 판단과 수정<br/>작성자"]
     merge["7. approve와 머지<br/>리뷰어"]
 
-    open -->|watch가 감지| prepare
+    open -->|"watch가 발견. draft와<br/>켜기 전의 PR은 제외"| prepare
     docs -->|읽기| prepare
     prepare --> review
     review -->|라벨 없는 후보| classify
@@ -101,7 +137,7 @@ flowchart TD
 
 측정 결과와 남은 한계는 [ADR 0009](adr/0009-label-by-code.md)에 있다.
 
-## 2. 호출해서 다시 묻기
+## 3. 호출해서 다시 묻기
 
 리뷰 이후에는 팀원이 `/reviewbot`으로 부를 때만 움직인다. 수정했다는 말이면 최신 코드로 재확인하고, 질문이면 설명한다. 둘 중 무엇인지는 봇이 메시지를 보고 고른다.
 
@@ -132,7 +168,7 @@ flowchart TD
 
 작성자가 고쳤다고 써도 봇은 최신 commit에서 시나리오가 재현되는지 직접 확인한다.
 
-## 3. 답변 템플릿
+## 4. 답변 템플릿
 
 PR #245로 dry-run한 실제 출력을 줄인 것이다. 각 답변에 24~28초가 걸렸다.
 
@@ -196,7 +232,7 @@ PR #245로 dry-run한 실제 출력을 줄인 것이다. 각 답변에 24~28초�
 >
 > AI 답변. resolve와 approve는 사람이 정합니다.
 
-## 4. 봇과 사람의 경계
+## 5. 봇과 사람의 경계
 
 | 하는 일 | 누가 | 지키는 방법 |
 | --- | --- | --- |

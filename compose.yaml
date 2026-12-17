@@ -7,5 +7,6 @@ services:
         required: false
     volumes:
       - ./data:/app/data
+      - ./secrets:/app/secrets:ro
     init: true
     restart: unless-stopped

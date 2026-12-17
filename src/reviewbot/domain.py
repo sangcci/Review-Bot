@@ -127,3 +127,4 @@ class PullRequest(BaseModel):
     base_sha: str
     head_sha: str
     draft: bool
+    created_at: datetime

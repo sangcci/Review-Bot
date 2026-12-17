@@ -8,6 +8,8 @@ class Settings(BaseSettings):
 
     claude_code_oauth_token: str | None = None
     github_token: str | None = None
+    github_app_id: str | None = None
+    github_app_private_key_path: Path = Path("secrets/github-app.pem")
     repo: str = "JECT-Study/Billit-5th-Server"
     docs_repo: str = "JECT-Study/Billit-5th-Docs"
     model: str = "claude-sonnet-5-5"

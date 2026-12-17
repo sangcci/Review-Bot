@@ -1,27 +1,32 @@
 import base64
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 
 class Checkout:
-    def __init__(self, repo: str, path: Path, token: str | None) -> None:
+    def __init__(self, repo: str, path: Path, token: Callable[[], str | None]) -> None:
         self.path = path
         self._url = f"https://github.com/{repo}.git"
-        self._env = dict(os.environ)
-        if token:
+        self._token = token
+
+    def _env(self) -> dict[str, str]:
+        env = dict(os.environ)
+        if token := self._token():
             # 토큰을 .git/config에 남기지 않는다. checkout은 Claude가 읽는 폴더다.
             basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-            self._env |= {
+            env |= {
                 "GIT_CONFIG_COUNT": "1",
                 "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
                 "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}",
             }
+        return env
 
     def _git(self, *args: str) -> str:
         return subprocess.run(
             ["git", "-C", str(self.path), *args],
-            env=self._env,
+            env=self._env(),
             check=True,
             capture_output=True,
             text=True,
