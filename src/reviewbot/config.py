@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     model: str = "claude-sonnet-5-5"
     dry_run: bool = True
     authors: str = ""
-    max_comments: int = 5
+    max_comments: int = 10
     trigger: str = "/reviewbot"
     poll_interval: int = 300
     claude_timeout: int = 900

@@ -15,7 +15,7 @@ sidebar_position: 2
 | `MODEL` | `claude-sonnet-5-5` | 리뷰, 검증, 답변에 쓰는 모델 |
 | `DRY_RUN` | `true` | `false`일 때 watch가 GitHub에 게시. `review`와 `reply`는 이 값과 관계없이 `--post`로 게시 |
 | `AUTHORS` | 빈 값 (전체) | watch가 반응할 PR의 작성자. 쉼표로 구분 |
-| `MAX_COMMENTS` | `5` | 전체 리뷰 한 번에 남길 지적의 최대 개수 |
+| `MAX_COMMENTS` | `10` | 전체 리뷰 한 번에 남길 지적의 최대 개수 |
 | `TRIGGER` | `/reviewbot` | 이 문자열로 시작하는 팀원 코멘트를 호출로 봄 |
 | `POLL_INTERVAL` | `300` | watch의 polling 간격(초) |
 | `CLAUDE_TIMEOUT` | `900` | `claude` 호출 한 번의 제한 시간(초) |
