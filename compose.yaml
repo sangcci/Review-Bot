@@ -1,0 +1,11 @@
+services:
+  reviewbot:
+    build: .
+    image: billit-reviewbot
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+    init: true
+    restart: unless-stopped
