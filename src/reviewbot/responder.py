@@ -7,6 +7,7 @@ from reviewbot import citations, prompts, publisher
 from reviewbot.checkout import Checkout
 from reviewbot.claude import ClaudeCode
 from reviewbot.config import Settings
+from reviewbot.diff import with_line_numbers
 from reviewbot.domain import Comment, Reply
 from reviewbot.github import GitHubClient
 from reviewbot.store import Store
@@ -66,7 +67,7 @@ class Responder:
             diff = self._code.at_pull(number, pr.base_sha, pr.head_sha)
             docs = self._docs.at_default_branch()
             diff_path = run_dir / "pr.diff"
-            diff_path.write_text(diff)
+            diff_path.write_text(with_line_numbers(diff))
             discussion = [c for c in self._github.discussion(number, thread) if c.id != comment_id]
             call = self._claude.run(
                 prompts.respond_prompt(pr.head_sha, discussion, message, diff_path, docs),

@@ -8,7 +8,7 @@ from reviewbot import citations, classify, prompts, publisher
 from reviewbot.checkout import Checkout
 from reviewbot.claude import ClaudeCode
 from reviewbot.config import Settings
-from reviewbot.diff import commentable_lines
+from reviewbot.diff import commentable_lines, with_line_numbers
 from reviewbot.domain import Answer, Classification, PullRequest, Review
 from reviewbot.github import GitHubClient
 from reviewbot.store import Store
@@ -64,7 +64,7 @@ class Pipeline:
         diff = self._code.at_pull(pr.number, pr.base_sha, sha)
         docs = self._docs.at_default_branch()
         diff_path = run_dir / "pr.diff"
-        diff_path.write_text(diff)
+        diff_path.write_text(with_line_numbers(diff))
         lines = commentable_lines(diff)
         record["diff_files"] = len(lines)
         dirs = [docs, run_dir]

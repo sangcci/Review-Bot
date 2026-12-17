@@ -8,7 +8,7 @@ REVIEW = """\
 
 ## 자료
 - 현재 작업 디렉터리: PR의 코드 (head commit)
-- {diff_path}: 리뷰할 diff
+- {diff_path}: 리뷰할 diff. 각 줄 앞의 숫자는 새 파일 기준 줄 번호다. 줄 번호는 이 숫자나 파일을 읽어서 확인한 값을 쓰고, diff 파일 안에서의 위치를 쓰지 않는다.
 - {docs_dir}: 정책서, API 스펙, 설계서 저장소
 - 규칙: 작업 디렉터리의 AGENTS.md를 먼저 읽고, 그 문서가 안내하는 가이드 중 이 diff에 해당하는 것을 읽는다.
 
@@ -54,7 +54,7 @@ CLASSIFY = """\
 
 ## 자료
 - 현재 작업 디렉터리: PR의 코드
-- {diff_path}: PR의 diff
+- {diff_path}: PR의 diff. 각 줄 앞의 숫자는 새 파일 기준 줄 번호다. 줄 번호는 이 숫자나 파일을 읽어서 확인한 값을 쓰고, diff 파일 안에서의 위치를 쓰지 않는다.
 - {docs_dir}: 정책서(policy/), 설계서(design/), API 스펙(api-spec/)
 - 코드 규칙: 작업 디렉터리의 AGENTS.md와 그 문서가 안내하는 docs/
 
@@ -83,7 +83,7 @@ RESPOND = """\
 
 ## 자료
 - 현재 작업 디렉터리: PR의 현재 코드 (head commit {sha})
-- {diff_path}: PR 전체의 diff
+- {diff_path}: PR 전체의 diff. 각 줄 앞의 숫자는 새 파일 기준 줄 번호다. 줄 번호는 이 숫자나 파일을 읽어서 확인한 값을 쓰고, diff 파일 안에서의 위치를 쓰지 않는다.
 - {docs_dir}: 정책서, API 스펙, 설계서 저장소
 - 규칙: 작업 디렉터리의 AGENTS.md
 
