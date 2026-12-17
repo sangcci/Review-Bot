@@ -4,12 +4,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from reviewbot import prompts, publisher
+from reviewbot import classify, prompts, publisher
 from reviewbot.checkout import Checkout
 from reviewbot.claude import ClaudeCode
 from reviewbot.config import Settings
 from reviewbot.diff import commentable_lines
-from reviewbot.domain import PullRequest, Review, Verification
+from reviewbot.domain import Answer, Classification, PullRequest, Review
 from reviewbot.github import GitHubClient
 from reviewbot.store import Store
 
@@ -78,31 +78,29 @@ class Pipeline:
             run_dir / "review.events.jsonl",
         )
         record["review"] = review.metrics
-        found = review.output.findings
+        found = review.output.candidates
 
-        kept, verdicts = found, []
+        answers: list[Answer] = []
         if found:
-            verify = self._claude.run(
-                prompts.verify_prompt(review.output, diff_path, docs),
-                Verification,
+            classified = self._claude.run(
+                prompts.classify_prompt(pr, review.output, diff_path, docs),
+                Classification,
                 code,
                 dirs,
-                run_dir / "verify.events.jsonl",
+                run_dir / "classify.events.jsonl",
             )
-            record["verify"] = verify.metrics
-            verdicts = [v.model_dump() for v in verify.output.verdicts]
-            dropped = {v.index for v in verify.output.verdicts if not v.keep}
-            kept = [f for i, f in enumerate(found) if i not in dropped]
+            record["classify"] = classified.metrics
+            answers = classified.output.answers
 
+        kept, dropped = classify.split(found, answers)
         selected = publisher.select(kept, self._settings.max_comments)
-        body, comments = publisher.render(review.output, selected, lines, run_id)
+        body, comments = publisher.render(review.output.summary, selected, dropped, lines, run_id)
         (run_dir / "result.json").write_text(
             json.dumps(
                 {
                     "summary": review.output.summary,
-                    "decisions": review.output.decisions,
-                    "found": [f.model_dump() for f in found],
-                    "verdicts": verdicts,
+                    "found": [c.model_dump() for c in found],
+                    "answers": [a.model_dump(mode="json") for a in answers],
                     "selected": [f.model_dump() for f in selected],
                 },
                 ensure_ascii=False,

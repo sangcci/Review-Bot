@@ -27,8 +27,8 @@ uv run reviewbot review 219
 | 파일 | 볼 때 |
 | --- | --- |
 | `preview.md` | 게시될 모습을 볼 때 |
-| `result.json` | 검증이 어떤 지적을 왜 버렸는지 볼 때 |
-| `review.events.jsonl`, `verify.events.jsonl` | 봇이 어떤 파일을 읽고 무엇을 검색했는지 볼 때 |
+| `result.json` | 후보마다 분류 호출이 뭐라고 답했는지 볼 때 |
+| `review.events.jsonl`, `classify.events.jsonl` | 봇이 어떤 파일을 읽고 무엇을 검색했는지 볼 때 |
 
 ## 답변 확인
 

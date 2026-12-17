@@ -1,4 +1,4 @@
-from reviewbot.domain import Finding, InlineComment, Label, Reply, ReplyKind, Review
+from reviewbot.domain import Dropped, Finding, InlineComment, Label, Reply, ReplyKind
 
 MARKER = "<!-- reviewbot:{run_id} -->"
 _MAX_REPLY_EVIDENCE = 3
@@ -6,13 +6,7 @@ _PRIORITY = {Label.REQUIRED: 0, Label.QUESTION: 1, Label.SUGGESTION: 2}
 
 
 def select(findings: list[Finding], limit: int) -> list[Finding]:
-    adjusted = [
-        f.model_copy(update={"label": Label.SUGGESTION})
-        if f.label is Label.REQUIRED and not (f.scenario and f.evidence)
-        else f
-        for f in findings
-    ]
-    return sorted(adjusted, key=lambda f: _PRIORITY[f.label])[:limit]
+    return sorted(findings, key=lambda f: _PRIORITY[f.label])[:limit]
 
 
 def _cell(text: str) -> str:
@@ -37,18 +31,32 @@ def _text(finding: Finding) -> str:
     return "\n\n".join(parts)
 
 
-def _summary(review: Review, findings: list[Finding]) -> str:
-    parts = [f"**변경 요약**\n{review.summary}"]
-    if review.decisions:
-        parts.append("**사람이 판단할 것**\n" + "\n".join(f"- {d}" for d in review.decisions))
+def _summary(summary: str, findings: list[Finding], dropped: list[Dropped]) -> str:
+    parts = [f"**변경 요약**\n{summary}"]
+    questions = [f for f in findings if f.label is Label.QUESTION]
+    if questions:
+        parts.append("**사람이 판단할 것**\n" + "\n".join(f"- {f.title}" for f in questions))
     counts = ", ".join(f"{label} {sum(f.label is label for f in findings)}" for label in Label)
     parts.append(f"**지적:** {counts}")
+    if dropped:
+        items = "\n".join(
+            f"- `{d.candidate.file}:{d.candidate.line}` {d.candidate.title}\n  - {d.reason}"
+            for d in dropped
+        )
+        parts.append(
+            f"<details>\n<summary>올리지 않은 후보 {len(dropped)}개</summary>\n\n"
+            f"{items}\n\n</details>"
+        )
     parts.append("<sub>🤖 AI 리뷰. 반영 여부와 수정, approve는 사람이 정합니다.</sub>")
     return "\n\n".join(parts)
 
 
 def render(
-    review: Review, findings: list[Finding], lines: dict[str, set[int]], run_id: str
+    summary: str,
+    findings: list[Finding],
+    dropped: list[Dropped],
+    lines: dict[str, set[int]],
+    run_id: str,
 ) -> tuple[str, list[InlineComment]]:
     marker = MARKER.format(run_id=run_id)
     comments: list[InlineComment] = []
@@ -58,7 +66,7 @@ def render(
             comments.append(InlineComment(path=f.file, line=f.line, body=f"{_text(f)}\n\n{marker}"))
         else:
             outside.append(f"`{f.file}:{f.line}`\n\n{_text(f)}")
-    sections = [_summary(review, findings), *outside]
+    sections = [_summary(summary, findings, dropped), *outside]
     return "\n\n---\n\n".join(sections) + f"\n\n{marker}", comments
 
 

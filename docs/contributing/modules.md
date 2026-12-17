@@ -12,6 +12,8 @@ flowchart TD
     cli --> responder["responder.py<br/>호출 답변"]
     pipeline --> io["checkout.py, github.py,<br/>claude.py, store.py"]
     responder --> io
+    pipeline --> rule["classify.py<br/>라벨 규칙"]
+    rule --> domain
     pipeline --> text["prompts.py, publisher.py"]
     responder --> text
     text --> domain["domain.py"]
@@ -23,7 +25,8 @@ flowchart TD
 | 모듈 | 책임 | 두지 않는 것 |
 | --- | --- | --- |
 | `cli.py` | 명령 파싱, watch loop | 리뷰와 답변의 처리 순서 |
-| `pipeline.py` | 전체 리뷰 한 번의 순서: checkout, 리뷰, 검증, 게시, 기록 | 문구 조립 |
+| `pipeline.py` | 전체 리뷰 한 번의 순서: checkout, 리뷰, 분류, 게시, 기록 | 문구 조립 |
+| `classify.py` | 분류 호출의 답으로 라벨과 게시 여부를 결정 | I/O, LLM 호출 |
 | `responder.py` | 호출 판별, 답변 한 번의 순서 | 문구 조립 |
 | `checkout.py` | git fetch, checkout, diff | GitHub API 호출 |
 | `github.py` | GitHub API 호출과 응답을 `domain` 타입으로 변환 | git 명령 |

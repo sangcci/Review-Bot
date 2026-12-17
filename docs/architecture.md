@@ -10,7 +10,7 @@ sidebar_label: 리뷰 봇 아키텍처
 
 ## 1. 기본 리뷰
 
-PR이 열리면 한 번 전체 리뷰를 한다. LLM은 지적을 JSON으로 만들기만 하고, GitHub에 쓰는 건 Python 코드다.
+PR이 열리면 한 번 전체 리뷰를 한다. LLM은 후보를 찾고 후보에 대한 사실을 답한다. 라벨을 정하는 것과 GitHub에 쓰는 것은 Python 코드다.
 
 ```mermaid
 flowchart TD
@@ -18,19 +18,21 @@ flowchart TD
     subgraph bot["reviewbot (Docker)"]
         prepare["1. 자료 준비<br/>PR checkout, diff 생성"]
         review["2. 리뷰<br/>Claude Code, 읽기 전용"]
-        verify["3. 검증<br/>Claude Code, 읽기 전용"]
-        publish["4. 게시<br/>템플릿 조립, COMMENT 고정"]
+        classify["3. 분류<br/>Claude Code, 읽기 전용<br/>후보마다 사실 5개에 답함"]
+        label["4. 라벨 결정<br/>필수, 제안, 질문, 버림"]
+        publish["5. 게시<br/>템플릿 조립, COMMENT 고정"]
     end
     docs[("docs 저장소<br/>정책서, 설계서, API 스펙")]
     data[("data/<br/>이벤트, 지적, 시간, 토큰")]
-    author["5. 판단과 수정<br/>작성자"]
-    merge["6. approve와 머지<br/>리뷰어"]
+    author["6. 판단과 수정<br/>작성자"]
+    merge["7. approve와 머지<br/>리뷰어"]
 
     open -->|watch가 감지| prepare
     docs -->|읽기| prepare
     prepare --> review
-    review -->|findings JSON| verify
-    verify -->|통과한 지적| publish
+    review -->|라벨 없는 후보| classify
+    classify -->|사실 JSON| label
+    label -->|지적, 버린 후보와 이유| publish
     publish -->|기록| data
     publish -->|요약 + 인라인 코멘트| author
     author --> merge
@@ -40,12 +42,64 @@ flowchart TD
     classDef claude fill:#1b5192,stroke:#1b5192,color:#ffffff
     classDef store fill:#5b6b68,stroke:#5b6b68,color:#ffffff
     class open,author,merge human
-    class prepare,publish python
-    class review,verify claude
+    class prepare,label,publish python
+    class review,classify claude
     class docs,data store
 ```
 
 색은 담당을 나타낸다. 검정은 사람, 청록은 Python 코드, 파랑은 Claude Code (Sonnet 5.5), 회색은 자료와 저장이다. 2와 3에는 Read, Grep, Glob만 있어서 코드를 고치거나 GitHub에 쓸 수 없다.
+
+### 라벨은 코드가 정한다
+
+처음에는 리뷰 호출이 라벨을 붙이고 검증 호출이 올릴지를 정했다. 둘 다 프롬프트의 문장을 읽고 감으로 정하는 구조여서, 문제를 찾고도 결과가 달라졌다. server #245를 `a096a54`에서 리뷰했을 때 실제로 이렇게 됐다.
+
+```text
+1. 리뷰: records_deleted_at을 기록하지 않는 버그를 찾음. 설계서 근거도 맞음
+2. 리뷰: 라벨을 "질문"으로 붙임
+3. 검증: "코드 주석에 의도라고 적혀 있고, 설계 선택에 대한 질문이다" -> 삭제
+4. 게시될 결과: 필수 0, 제안 0, 질문 0
+```
+
+그래서 "이게 필수인가"를 모델에 묻지 않는다. 분류 호출은 아래 질문에 답만 하고, 라벨은 `classify.py`가 정한다.
+
+| 질문 | 답 |
+| --- | --- |
+| 1. 후보가 말하는 상태가 현재 코드에 있는가 | 예, 아니오 |
+| 2. 이 diff가 만들거나 바꿨는가 | 예, 아니오 |
+| 3. 문서는 뭐라고 하는가. PR 본문과 코드 주석은 문서가 아님 | 코드와 다름, 답 없음, 문서끼리 충돌, 코드와 같음 |
+| 4. 사용자 응답이나 저장되는 데이터가 달라지는가 | 예, 아니오 |
+| 5. PR이 하겠다고 한 범위인데 빠졌는가 | 예, 아니오 |
+
+```mermaid
+flowchart TD
+    q1{"1. 현재 코드에 있나"}
+    q2{"2. 이 diff가 만들었나"}
+    q3{"3. 문서는?"}
+    q4a{"4. 결과가 달라지나"}
+    q4b{"4. 결과가 달라지나"}
+    q5{"5. 하겠다고 하고 빠뜨렸나"}
+    required["필수"]
+    suggestion["제안"]
+    question["질문"]
+    drop["버림<br/>이유와 함께 요약에 표시"]
+
+    q1 -->|아니오| drop
+    q1 -->|예| q2
+    q2 -->|아니오| q5
+    q2 -->|예| q3
+    q3 -->|코드와 다름| q4a
+    q4a -->|예| required
+    q4a -->|아니오| suggestion
+    q3 -->|문서끼리 충돌| question
+    q3 -->|답 없음| q4b
+    q4b -->|예| question
+    q4b -->|아니오| suggestion
+    q3 -->|코드와 같음| q5
+    q5 -->|예| question
+    q5 -->|아니오| drop
+```
+
+측정 결과와 남은 한계는 [ADR 0009](adr/0009-label-by-code.md)에 있다.
 
 ## 2. 호출해서 다시 묻기
 

@@ -8,7 +8,7 @@ sidebar_position: 4
 
 | 대상 | 방법 |
 | --- | --- |
-| diff 해석, 지적 선별, 코멘트와 답변 템플릿 | 입력과 출력을 비교하는 단위 테스트 |
+| diff 해석, 라벨 규칙, 지적 선별, 코멘트와 답변 템플릿 | 입력과 출력을 비교하는 단위 테스트 |
 | `claude` 이벤트 파싱, 경로 제거 | 가상의 이벤트 문자열로 단위 테스트 |
 | 호출 판별, 중복 답변 방지 | mock `GitHubClient`와 임시 폴더의 `Store` |
 | `GitHubClient` | 리뷰 event가 `COMMENT`인지만 mock으로 확인 |

@@ -11,11 +11,14 @@ def summarize(runs: list[dict[str, Any]], feedback: list[dict[str, Any]]) -> str
         verified = sum(r["findings"]["verified"] for r in ok)
         selected = sum(r["findings"]["selected"] for r in ok)
         labels = Counter(label for r in ok for label in r["findings"]["labels"])
-        cost = [sum(r.get(s, {}).get("cost_usd", 0) for s in ("review", "verify")) for r in ok]
+        cost = [
+            sum(r.get(s, {}).get("cost_usd", 0) for s in ("review", "verify", "classify"))
+            for r in ok
+        ]
         out += [
             f"소요 시간 중앙값: {median(r['total_ms'] for r in ok) / 1000:.0f}초",
             f"API 환산 비용 중앙값: ${median(cost):.2f}",
-            f"지적: 생성 {found} -> 검증 통과 {verified} -> 선택 {selected}",
+            f"지적: 생성 {found} -> 분류 통과 {verified} -> 선택 {selected}",
             "표지: " + (", ".join(f"{k} {v}" for k, v in labels.items()) or "없음"),
         ]
     if feedback:

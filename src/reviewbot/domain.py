@@ -15,8 +15,9 @@ class Option(BaseModel):
     tradeoff: str
 
 
-class Finding(BaseModel):
-    label: Label
+class Candidate(BaseModel):
+    """리뷰 호출이 찾은 문제. 아직 라벨이 없다."""
+
     file: str
     line: int
     title: str
@@ -25,20 +26,40 @@ class Finding(BaseModel):
     options: list[Option]
 
 
+class Finding(Candidate):
+    label: Label
+
+
 class Review(BaseModel):
     summary: str
-    decisions: list[str]
-    findings: list[Finding]
+    candidates: list[Candidate]
 
 
-class Verdict(BaseModel):
+class DocsStance(StrEnum):
+    DIFFERS = "코드와 다름"
+    SILENT = "답 없음"
+    CONFLICT = "문서끼리 충돌"
+    SAME = "코드와 같음"
+
+
+class Answer(BaseModel):
     index: int
-    keep: bool
+    present: bool
+    introduced: bool
+    docs: DocsStance
+    quote: str
+    impact: bool
+    missing: bool
     reason: str
 
 
-class Verification(BaseModel):
-    verdicts: list[Verdict]
+class Classification(BaseModel):
+    answers: list[Answer]
+
+
+class Dropped(BaseModel):
+    candidate: Candidate
+    reason: str
 
 
 class Status(StrEnum):

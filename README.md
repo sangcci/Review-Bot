@@ -71,8 +71,8 @@ data/
 └── runs/<run_id>/
     ├── pr.diff                 리뷰한 diff
     ├── review.events.jsonl     Claude Code 전체 이벤트 (읽은 파일, 검색어 포함)
-    ├── verify.events.jsonl
-    ├── result.json             생성한 지적, 검증 판단과 이유, 최종 선택
+    ├── classify.events.jsonl
+    ├── result.json             찾은 후보, 분류 답과 이유, 최종 선택
     └── preview.md              게시했거나 게시할 내용
 ```
 

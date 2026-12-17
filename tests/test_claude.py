@@ -28,7 +28,7 @@ def test_parses_output_and_metrics():
                     "cache_read_input_tokens": 3,
                     "output_tokens": 4,
                 },
-                "structured_output": {"summary": "s", "decisions": [], "findings": []},
+                "structured_output": {"summary": "s", "candidates": []},
             },
         ),
         Review,
