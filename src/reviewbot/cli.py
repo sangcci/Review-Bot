@@ -8,14 +8,18 @@ from reviewbot.claude import ClaudeCode
 from reviewbot.config import Settings
 from reviewbot.github import GitHubClient, make_auth
 from reviewbot.pipeline import Pipeline
-from reviewbot.responder import Responder, is_call
+from reviewbot.responder import Responder, is_call, is_review_request
 from reviewbot.store import Store
 
 log = logging.getLogger("reviewbot")
 
 
 def answer_calls(
-    settings: Settings, github: GitHubClient, responder: Responder, store: Store
+    settings: Settings,
+    github: GitHubClient,
+    pipeline: Pipeline,
+    responder: Responder,
+    store: Store,
 ) -> None:
     since = store.watch_since()
     answered = store.answered()
@@ -24,6 +28,15 @@ def answer_calls(
             continue
         try:
             if settings.author_set and github.get(c.pr).author not in settings.author_set:
+                continue
+            if is_review_request(c.body, settings.trigger):
+                pr = github.get(c.pr)
+                log.info("재리뷰: #%s %s comment %s", c.pr, pr.head_sha[:7], c.id)
+                try:
+                    pipeline.run(pr, pr.head_sha, settings.dry_run, watch=True)
+                finally:
+                    # 실패해도 기록한다. 안 그러면 polling마다 전체 리뷰를 다시 시도한다.
+                    store.append_reply({"comment_id": c.id, "pr": c.pr, "kind": "review"})
                 continue
             log.info("답변: #%s comment %s", c.pr, c.id)
             responder.run(c.pr, c.thread, c.body, settings.dry_run, comment_id=c.id)
@@ -58,7 +71,7 @@ def watch(
     while True:
         try:
             review_new(settings, github, pipeline, store)
-            answer_calls(settings, github, responder, store)
+            answer_calls(settings, github, pipeline, responder, store)
         except Exception:
             log.exception("polling 실패")
         time.sleep(settings.poll_interval)

@@ -17,7 +17,7 @@ from reviewbot.domain import (
 )
 from reviewbot.feedback import collect
 from reviewbot.publisher import render_reply
-from reviewbot.responder import is_call
+from reviewbot.responder import is_call, is_review_request
 from reviewbot.store import Store
 
 
@@ -70,8 +70,8 @@ def test_call_is_answered_once(tmp_path):
         {"comment_id": comment_id}
     )
     settings = Settings.model_construct()
-    answer_calls(settings, github, responder, store)
-    answer_calls(settings, github, responder, store)
+    answer_calls(settings, github, MagicMock(), responder, store)
+    answer_calls(settings, github, MagicMock(), responder, store)
     assert responder.run.call_count == 1
 
 
@@ -155,5 +155,45 @@ def test_failed_call_does_not_block_later_calls(tmp_path):
         ),
     ]
     responder = MagicMock()
-    answer_calls(Settings.model_construct(authors="dev"), github, responder, store)
+    answer_calls(Settings.model_construct(authors="dev"), github, MagicMock(), responder, store)
     assert responder.run.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("/reviewbot review", True),
+        ("  /reviewbot   review\n", True),
+        ("/reviewbot review 결과가 이해 안 돼요", False),
+        ("/reviewbot 다시 봐주세요", False),
+        ("/reviewbot", False),
+    ],
+)
+def test_is_review_request(body, expected):
+    assert is_review_request(body, "/reviewbot") is expected
+
+
+@pytest.mark.parametrize("fails", [False, True], ids=["success", "failure"])
+def test_review_request_runs_full_review_once(tmp_path, fails):
+    store = Store(tmp_path)
+    store.watch_since()
+    github = MagicMock()
+    github.comments_since.return_value = [comment("/reviewbot review")]
+    github.get.return_value = PullRequest(
+        number=1,
+        title="",
+        body="",
+        author="dev",
+        base_sha="a",
+        head_sha="b",
+        draft=False,
+        created_at=datetime.now(UTC),
+    )
+    pipeline, responder = MagicMock(), MagicMock()
+    if fails:
+        pipeline.run.side_effect = RuntimeError("한도 초과")
+    settings = Settings.model_construct()
+    answer_calls(settings, github, pipeline, responder, store)
+    answer_calls(settings, github, pipeline, responder, store)
+    assert pipeline.run.call_count == 1
+    responder.run.assert_not_called()

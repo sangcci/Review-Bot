@@ -22,6 +22,11 @@ def is_call(comment: Comment, trigger: str) -> bool:
     )
 
 
+def is_review_request(body: str, trigger: str) -> bool:
+    # 전체 리뷰는 비용이 커서, "review 결과가 이해 안 돼요" 같은 질문과 섞이지 않게 정확히 비교한다.
+    return body.split() == [trigger, "review"]
+
+
 class Responder:
     def __init__(
         self, settings: Settings, github: GitHubClient, claude: ClaudeCode, store: Store
