@@ -5,11 +5,24 @@ import pytest
 
 from reviewbot.cli import answer_calls
 from reviewbot.config import Settings
-from reviewbot.domain import Comment, PostedComment, PullRequest, Reply, ReplyKind, Status
+from reviewbot.domain import (
+    Comment,
+    Evidence,
+    PostedComment,
+    PullRequest,
+    Reply,
+    ReplyKind,
+    Source,
+    Status,
+)
 from reviewbot.feedback import collect
 from reviewbot.publisher import render_reply
 from reviewbot.responder import is_call
 from reviewbot.store import Store
+
+
+def note(text: str) -> Evidence:
+    return Evidence(note=text, source=Source.PR_BODY, path="", start=0, end=0)
 
 
 def comment(body: str = "/reviewbot 다시 봐주세요", association: str = "MEMBER") -> Comment:
@@ -69,9 +82,9 @@ def test_recheck_template():
         answer="배치 경로에 남아 있습니다.",
         scenario=["배치가 돕니다."],
         remaining=["배치 쿼리 수정"],
-        evidence=["근거"],
+        evidence=[note("근거")],
     )
-    body = render_reply(reply, "a096a54a", "r1")
+    body = render_reply(reply, "a096a54a", "r1", lambda _: None)
     assert "**재확인: 일부 해결** (`a096a54` 기준)" in body
     assert "- [ ] 배치 쿼리 수정" in body
 
@@ -80,7 +93,7 @@ def test_explain_template():
     reply = Reply(
         kind=ReplyKind.EXPLAIN, status=None, answer="답", scenario=[], remaining=[], evidence=[]
     )
-    body = render_reply(reply, "a096a54a", "r1")
+    body = render_reply(reply, "a096a54a", "r1", lambda _: None)
     assert body.startswith("**설명**\n답")
     assert "남은 일" not in body
 
@@ -113,9 +126,9 @@ def test_reply_shows_at_most_three_evidence_items():
         answer="답",
         scenario=[],
         remaining=[],
-        evidence=["근거1", "근거2", "근거3", "근거4"],
+        evidence=[note(f"근거{i}") for i in range(1, 5)],
     )
-    body = render_reply(reply, "a096a54a", "r1")
+    body = render_reply(reply, "a096a54a", "r1", lambda _: None)
     assert "근거3" in body
     assert "근거4" not in body
 

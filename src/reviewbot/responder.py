@@ -3,7 +3,7 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
-from reviewbot import prompts, publisher
+from reviewbot import citations, prompts, publisher
 from reviewbot.checkout import Checkout
 from reviewbot.claude import ClaudeCode
 from reviewbot.config import Settings
@@ -75,7 +75,9 @@ class Responder:
             (run_dir / "result.json").write_text(
                 json.dumps(reply.model_dump(mode="json"), ensure_ascii=False, indent=2)
             )
-            body = publisher.render_reply(reply, pr.head_sha, run_id)
+            body = publisher.render_reply(
+                reply, pr.head_sha, run_id, citations.resolver(self._code, self._docs)
+            )
             (run_dir / "preview.md").write_text(body)
             if not dry_run:
                 self._github.post_reply(number, thread, body)

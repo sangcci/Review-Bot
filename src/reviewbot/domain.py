@@ -15,6 +15,30 @@ class Option(BaseModel):
     tradeoff: str
 
 
+class Source(StrEnum):
+    CODE = "code"
+    DOCS = "docs"
+    PR_BODY = "pr_body"
+
+
+class Evidence(BaseModel):
+    """근거 하나. 인용문은 모델이 쓰지 않고, 위치의 내용을 봇이 저장소에서 읽는다."""
+
+    note: str
+    source: Source
+    path: str
+    start: int
+    end: int
+
+
+class Citation(BaseModel):
+    """저장소에서 확인한 근거의 위치와 내용."""
+
+    label: str
+    url: str
+    text: str
+
+
 class Candidate(BaseModel):
     """리뷰 호출이 찾은 문제. 아직 라벨이 없다."""
 
@@ -22,7 +46,7 @@ class Candidate(BaseModel):
     line: int
     title: str
     scenario: list[str]
-    evidence: list[str]
+    evidence: list[Evidence]
     options: list[Option]
 
 
@@ -79,7 +103,7 @@ class Reply(BaseModel):
     answer: str
     scenario: list[str]
     remaining: list[str]
-    evidence: list[str]
+    evidence: list[Evidence]
 
 
 class Comment(BaseModel):

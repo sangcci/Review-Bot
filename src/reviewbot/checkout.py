@@ -8,6 +8,7 @@ from pathlib import Path
 class Checkout:
     def __init__(self, repo: str, path: Path, token: Callable[[], str | None]) -> None:
         self.path = path
+        self.repo = repo
         self._url = f"https://github.com/{repo}.git"
         self._token = token
 
@@ -37,6 +38,18 @@ class Checkout:
             self.path.mkdir(parents=True, exist_ok=True)
             self._git("init", "--quiet")
             self._git("remote", "add", "origin", self._url)
+
+    def head(self) -> str:
+        return self._git("rev-parse", "HEAD").strip()
+
+    def read(self, path: str) -> str | None:
+        """checkout한 commit에 있는 파일의 내용. 그런 파일이 없으면 None."""
+        try:
+            if self._git("cat-file", "-t", f"HEAD:{path}").strip() != "blob":
+                return None
+            return self._git("show", f"HEAD:{path}")
+        except (subprocess.CalledProcessError, UnicodeDecodeError):
+            return None
 
     def at_default_branch(self) -> Path:
         self._ensure()

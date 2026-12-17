@@ -30,6 +30,7 @@ Claude 호출은 `claude.py`의 `ClaudeCode`에서만 합니다. API를 직접 �
 - 모델은 내용만 필드로 채우고, Markdown은 `publisher.py`가 조립합니다. 코멘트 모양을 바꾸려면 프롬프트가 아니라 `publisher.py`를 고칩니다.
 - 코드로 판단할 수 있는 규칙은 프롬프트에 맡기지 않습니다. 라벨과 게시 여부는 `classify.label_of`가, 지적 개수 제한은 `publisher.select`가, 답변의 근거 3개 제한은 `publisher.render_reply`가 합니다.
 - 모델에 "이 지적이 중요한가", "올릴 만한가"를 묻지 않습니다. 코드와 문서를 읽으면 답할 수 있는 사실을 묻고, 판단 규칙은 `classify.py`에 둡니다.
+- 근거의 인용문을 모델에 쓰게 하지 않습니다. 모델은 저장소, 경로, 줄 번호와 설명만 주고, 내용은 `citations.py`가 읽습니다. 읽은 내용은 공개 PR에 게시되므로 `Checkout.read`로 commit에 있는 파일만 읽고, 파일 시스템 경로로 직접 열지 않습니다.
 - 응답 스키마의 필드를 바꾸면 `prompts.py`, `publisher.py`와 테스트를 함께 고칩니다.
 - 모델 출력에는 checkout의 절대 경로가 섞입니다. `claude.relativize`가 지웁니다. 출력은 공개 PR에 게시되므로 이 처리를 우회하는 경로를 만들지 않습니다.
 

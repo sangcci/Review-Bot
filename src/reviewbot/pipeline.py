@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from reviewbot import classify, prompts, publisher
+from reviewbot import citations, classify, prompts, publisher
 from reviewbot.checkout import Checkout
 from reviewbot.claude import ClaudeCode
 from reviewbot.config import Settings
@@ -94,7 +94,14 @@ class Pipeline:
 
         kept, dropped = classify.split(found, answers)
         selected = publisher.select(kept, self._settings.max_comments)
-        body, comments = publisher.render(review.output.summary, selected, dropped, lines, run_id)
+        body, comments = publisher.render(
+            review.output.summary,
+            selected,
+            dropped,
+            lines,
+            run_id,
+            citations.resolver(self._code, self._docs),
+        )
         (run_dir / "result.json").write_text(
             json.dumps(
                 {
