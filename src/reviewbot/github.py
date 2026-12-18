@@ -2,11 +2,11 @@ import re
 from datetime import datetime
 from typing import Any
 
-from github import Auth, Github, GithubIntegration
+from github import Auth, Github, GithubException, GithubIntegration
 from github.PullRequest import PullRequest as GhPullRequest
 
 from reviewbot.config import Settings
-from reviewbot.domain import Comment, InlineComment, PostedComment, PullRequest
+from reviewbot.domain import CheckResult, Comment, InlineComment, PostedComment, PullRequest
 
 
 def make_auth(settings: Settings) -> Auth.Auth | None:
@@ -93,6 +93,18 @@ class GitHubClient:
 
     def get(self, number: int) -> PullRequest:
         return _convert(self._repo.get_pull(number))
+
+    def check_results(self, sha: str) -> list[CheckResult] | None:
+        """commit의 CI 결과. 권한이 없거나 조회에 실패하면 None."""
+        try:
+            runs = self._repo.get_commit(sha).get_check_runs()
+            return [
+                CheckResult(name=r.name, status=r.status, conclusion=r.conclusion)
+                for r in runs
+                if r.conclusion != "skipped"
+            ]
+        except GithubException:
+            return None
 
     def open_pulls(self) -> list[PullRequest]:
         return [_convert(pr) for pr in self._repo.get_pulls(state="open")]

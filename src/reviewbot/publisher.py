@@ -3,6 +3,7 @@ from pathlib import PurePosixPath
 
 from reviewbot.citations import Resolver
 from reviewbot.domain import (
+    CheckResult,
     Citation,
     Dropped,
     Evidence,
@@ -76,13 +77,30 @@ def _text(finding: Finding, resolve: Resolver) -> str:
     return "\n\n".join(parts)
 
 
-def _summary(summary: str, findings: list[Finding], dropped: list[Dropped]) -> str:
+def ci_text(results: list[CheckResult] | None) -> str:
+    if not results:
+        return ""
+    states = []
+    for r in results:
+        if r.status != "completed":
+            state = "진행 중"
+        elif r.conclusion in ("success", "neutral"):
+            state = "통과"
+        else:
+            state = "실패"
+        states.append(f"{r.name} {state}")
+    return ", ".join(states)
+
+
+def _summary(summary: str, findings: list[Finding], dropped: list[Dropped], ci: str) -> str:
     parts = [f"**변경 요약**\n{summary}"]
     questions = [f for f in findings if f.label is Label.QUESTION]
     if questions:
         parts.append("**사람이 판단할 것**\n" + "\n".join(f"- {f.title}" for f in questions))
     counts = ", ".join(f"{label} {sum(f.label is label for f in findings)}" for label in Label)
     parts.append(f"**지적:** {counts}")
+    if ci:
+        parts.append(f"**CI:** {ci}")
     if dropped:
         items = "\n".join(
             f"- `{d.candidate.file}:{d.candidate.line}` {d.candidate.title}\n  - {d.reason}"
@@ -103,6 +121,7 @@ def render(
     lines: dict[str, set[int]],
     run_id: str,
     resolve: Resolver,
+    ci: str = "",
 ) -> tuple[str, list[InlineComment]]:
     marker = MARKER.format(run_id=run_id)
     comments: list[InlineComment] = []
@@ -114,7 +133,7 @@ def render(
             )
         else:
             outside.append(f"`{f.file}:{f.line}`\n\n{_text(f, resolve)}")
-    sections = [_summary(summary, findings, dropped), *outside]
+    sections = [_summary(summary, findings, dropped, ci), *outside]
     return "\n\n---\n\n".join(sections) + f"\n\n{marker}", comments
 
 

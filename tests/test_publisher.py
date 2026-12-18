@@ -1,5 +1,6 @@
 from reviewbot.domain import (
     Candidate,
+    CheckResult,
     Citation,
     Dropped,
     Evidence,
@@ -10,7 +11,7 @@ from reviewbot.domain import (
     Source,
 )
 from reviewbot.feedback import collect
-from reviewbot.publisher import render, select
+from reviewbot.publisher import ci_text, render, select
 
 
 def no_citation(_: Evidence) -> Citation | None:
@@ -119,3 +120,21 @@ def test_code_fence_is_longer_than_backticks_in_the_code():
     citation = Citation(label="a.kt:1", url="u", text='val s = "```"')
     _, comments = render("요약", [f], [], {"A.java": {3}}, "r1", lambda _: citation)
     assert '````kotlin\nval s = "```"\n````' in comments[0].body
+
+
+def test_ci_text_summarizes_each_check():
+    results = [
+        CheckResult(name="test", status="completed", conclusion="success"),
+        CheckResult(name="lint", status="completed", conclusion="failure"),
+        CheckResult(name="check", status="in_progress", conclusion=None),
+    ]
+    assert ci_text(results) == "test 통과, lint 실패, check 진행 중"
+    assert ci_text(None) == ""
+    assert ci_text([]) == ""
+
+
+def test_summary_shows_ci_only_when_known():
+    with_ci, _ = render("요약", [], [], {}, "r1", no_citation, ci="test 통과")
+    without, _ = render("요약", [], [], {}, "r1", no_citation)
+    assert "**CI:** test 통과" in with_ci
+    assert "**CI:**" not in without

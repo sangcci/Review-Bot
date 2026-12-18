@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,8 +77,19 @@ class ClaudeCode:
             self._settings.model,
             "--restricted",
             "--strict-mcp-config",
+            "--mcp-config",
+            json.dumps(
+                {
+                    "mcpServers": {
+                        "git": {"command": sys.executable, "args": ["-m", "reviewbot.gittools"]}
+                    }
+                }
+            ),
             "--tools",
             "Read,Grep,Glob",
+            "--allowedTools",
+            "mcp__git__git_log",
+            "mcp__git__git_blame",
             "--no-session-persistence",
             "--output-format",
             "stream-json",

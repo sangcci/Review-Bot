@@ -83,7 +83,7 @@ flowchart TD
     class docs,data store
 ```
 
-색은 담당을 나타낸다. 검정은 사람, 청록은 Python 코드, 파랑은 Claude Code (Sonnet 5.5), 회색은 자료와 저장이다. 2와 3에는 Read, Grep, Glob만 있어서 코드를 고치거나 GitHub에 쓸 수 없다.
+색은 담당을 나타낸다. 검정은 사람, 청록은 Python 코드, 파랑은 Claude Code (Sonnet 5.5), 회색은 자료와 저장이다. 2와 3에는 Read, Grep, Glob과 읽기 전용 git 조회(`git_log`, `git_blame`)만 있어서 코드를 고치거나 실행하거나 GitHub에 쓸 수 없다. 2는 후보를 쓰기 전에 diff가 바꾸는 데이터를 읽는 코드를 찾아 기록하고(`data_flows`), 요약에는 코드가 가져온 CI 결과가 붙는다.
 
 ### 라벨은 코드가 정한다
 

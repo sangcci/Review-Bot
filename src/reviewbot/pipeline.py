@@ -52,6 +52,11 @@ class Pipeline:
             record["total_ms"] = round((time.monotonic() - started) * 1000)
             self._store.append(record)
 
+    def _is_real(self, path: str, line: int) -> bool:
+        """모델이 읽었다고 한 코드가 이 commit에 실제로 있는지."""
+        content = self._code.read(path)
+        return content is not None and 1 <= line <= len(content.splitlines())
+
     def _review(
         self,
         pr: PullRequest,
@@ -69,9 +74,10 @@ class Pipeline:
         record["diff_files"] = len(lines)
         dirs = [docs, run_dir]
         code = self._code.path
+        ci = publisher.ci_text(self._github.check_results(sha))
 
         review = self._claude.run(
-            prompts.review_prompt(pr, diff_path, docs),
+            prompts.review_prompt(pr, diff_path, docs, ci),
             Review,
             code,
             dirs,
@@ -79,6 +85,13 @@ class Pipeline:
         )
         record["review"] = review.metrics
         found = review.output.candidates
+        flows = review.output.data_flows
+        readers = [r for f in flows for r in f.readers]
+        record["data_flows"] = {
+            "count": len(flows),
+            "readers": len(readers),
+            "ungrounded": sum(not self._is_real(r.path, r.line) for r in readers),
+        }
 
         answers: list[Answer] = []
         if found:
@@ -101,11 +114,13 @@ class Pipeline:
             lines,
             run_id,
             citations.resolver(self._code, self._docs),
+            ci,
         )
         (run_dir / "result.json").write_text(
             json.dumps(
                 {
                     "summary": review.output.summary,
+                    "data_flows": [f.model_dump() for f in flows],
                     "found": [c.model_dump() for c in found],
                     "answers": [a.model_dump(mode="json") for a in answers],
                     "selected": [f.model_dump() for f in selected],

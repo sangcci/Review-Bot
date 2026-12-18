@@ -17,11 +17,27 @@ REVIEW = """\
 본문:
 {body}
 
+## CI
+{ci}
+CI가 통과해도 테스트가 확인하지 않는 동작은 문제일 수 있다.
+
+## 도구
+Read, Grep, Glob으로 코드를 읽는다. 변경 이력이 필요할 때만 git_log, git_blame을 쓴다.
+
 ## 보는 순서
 1. 코드 컨벤션, 이름, 패키지, 언어
 2. 프레임워크, 아키텍처, API 처리, 예외 처리
 3. 인프라, 동시성, 멱등성, 트랜잭션
 4. 도메인, 보안. 관련 정책서와 설계서를 찾아 코드와 대조한다.
+
+## data_flows 작성 (후보보다 먼저 채운다)
+diff가 새로 쓰거나 지우거나 바꾸는 데이터(DB 행, 컬럼, 상태, 응답 필드)마다 하나씩 쓴다.
+- data: 바뀌는 데이터 한 줄
+- change: diff가 그것을 어떻게 바꾸는가
+- search: 그 데이터를 읽는 코드를 찾으려고 Grep에 쓴 검색어. 반드시 Grep으로 찾는다.
+- readers: 검색으로 찾은, 그 데이터를 읽는 코드. diff에 없는 파일도 열어서 확인한다. path와 line을 쓰고, holds에는 데이터가 바뀐 뒤에도 그 코드의 조건이 성립하는지 쓴다.
+- holds가 false인 reader는 candidates에도 후보로 쓴다.
+- 데이터를 바꾸지 않는 diff(문서, 포맷, 이름 변경)면 data_flows는 빈 배열이다.
 
 ## candidates 작성 기준
 문제일 수 있는 지점을 후보로 쓴다. 얼마나 중요한지, 올릴지는 다음 단계가 정하므로 판단해서 빼지 않는다. 라벨은 붙이지 않는다.
@@ -137,9 +153,13 @@ def respond_prompt(
     )
 
 
-def review_prompt(pr: PullRequest, diff_path: Path, docs_dir: Path) -> str:
+def review_prompt(pr: PullRequest, diff_path: Path, docs_dir: Path, ci: str) -> str:
     return REVIEW.format(
-        title=pr.title, body=pr.body or "(없음)", diff_path=diff_path, docs_dir=docs_dir
+        title=pr.title,
+        body=pr.body or "(없음)",
+        diff_path=diff_path,
+        docs_dir=docs_dir,
+        ci=ci or "(결과 없음)",
     )
 
 

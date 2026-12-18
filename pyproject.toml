@@ -5,6 +5,7 @@ description = "Claude Code로 PR을 리뷰하고 제안 코멘트를 남기는 �
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "mcp>=2.3.0",
     "pydantic-settings>=2.16.4",
     "pygithub>=2.11.0",
 ]

@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Label(StrEnum):
@@ -54,9 +54,35 @@ class Finding(Candidate):
     label: Label
 
 
+class Reader(BaseModel):
+    """바뀌는 데이터를 읽는 코드."""
+
+    path: str
+    line: int
+    # 데이터가 바뀐 뒤에도 이 코드의 조건이 성립하는가
+    holds: bool
+
+
+class DataFlow(BaseModel):
+    """diff가 쓰거나 지우거나 바꾸는 데이터와, 그것을 읽는 코드를 찾아 본 기록."""
+
+    data: str
+    change: str
+    # 읽는 코드를 찾으려고 Grep에 쓴 검색어. 비워 둘 수 없다.
+    search: str = Field(min_length=1)
+    readers: list[Reader]
+
+
 class Review(BaseModel):
     summary: str
+    data_flows: list[DataFlow]
     candidates: list[Candidate]
+
+
+class CheckResult(BaseModel):
+    name: str
+    status: str
+    conclusion: str | None
 
 
 class DocsStance(StrEnum):

@@ -27,6 +27,7 @@ flowchart TD
 | `cli.py` | 명령 파싱, watch loop | 리뷰와 답변의 처리 순서 |
 | `pipeline.py` | 전체 리뷰 한 번의 순서: checkout, 리뷰, 분류, 게시, 기록 | 문구 조립 |
 | `classify.py` | 분류 호출의 답으로 라벨과 게시 여부를 결정 | I/O, LLM 호출 |
+| `gittools.py` | 모델이 쓰는 읽기 전용 git 도구(MCP 서버). `claude`가 별도 프로세스로 실행 | 쓰기 명령, 셸 실행 |
 | `citations.py` | 근거의 위치를 permalink와 해당 줄의 내용으로 변환 | Markdown 조립 |
 | `responder.py` | 호출 판별, 답변 한 번의 순서 | 문구 조립 |
 | `checkout.py` | git fetch, checkout, diff | GitHub API 호출 |

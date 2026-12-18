@@ -35,3 +35,16 @@ def test_without_app_id_falls_back_to_token() -> None:
     assert auth is not None
     assert auth.token == "t"
     assert make_auth(Settings.model_construct(github_app_id=None, github_token=None)) is None
+
+
+def test_check_results_hide_skipped_and_tolerate_missing_permission() -> None:
+    from github import GithubException
+
+    client = GitHubClient("owner/repo", None)
+    client._repo = MagicMock()
+    runs = [MagicMock(status="completed", conclusion=c) for c in ("success", "skipped")]
+    runs[0].name, runs[1].name = "test", "CodeRabbit"
+    client._repo.get_commit.return_value.get_check_runs.return_value = runs
+    assert [r.name for r in client.check_results("abc") or []] == ["test"]
+    client._repo.get_commit.side_effect = GithubException(403, {}, {})
+    assert client.check_results("abc") is None

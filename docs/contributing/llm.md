@@ -19,7 +19,8 @@ Claude 호출은 `claude.py`의 `ClaudeCode`에서만 합니다. API를 직접 �
 | 옵션 | 이유 |
 | --- | --- |
 | `--restricted` | 명령 실행 도구를 빼고 파일 접근을 작업 폴더와 `--add-dir`로 제한함 |
-| `--tools Read,Grep,Glob` | 읽기와 검색만 허용함. PR 내용은 신뢰할 수 없는 입력이므로 도구를 늘리지 않음 |
+| `--tools Read,Grep,Glob` | 내장 도구는 읽기와 검색만 허용함. PR 내용은 신뢰할 수 없는 입력이므로 Bash를 주지 않음 |
+| `--mcp-config`, `--allowedTools` | 읽기 전용 git 도구 `git_log`, `git_blame`만 추가함. `gittools.py`가 셸 없이 인자를 고정해 실행하고, checkout한 commit에 있는 파일만 받음 |
 | `--strict-mcp-config` | 호스트에 등록된 MCP 서버를 쓰지 않음 |
 | `--no-session-persistence` | 실행 간에 대화를 이어 가지 않음 |
 | `--json-schema` | 응답 형식을 pydantic 모델로 강제함. 응답 텍스트를 직접 파싱하지 않음 |
@@ -31,6 +32,8 @@ Claude 호출은 `claude.py`의 `ClaudeCode`에서만 합니다. API를 직접 �
 - 코드로 판단할 수 있는 규칙은 프롬프트에 맡기지 않습니다. 라벨과 게시 여부는 `classify.label_of`가, 지적 개수 제한은 `publisher.select`가, 답변의 근거 3개 제한은 `publisher.render_reply`가 합니다.
 - 모델에 "이 지적이 중요한가", "올릴 만한가"를 묻지 않습니다. 코드와 문서를 읽으면 답할 수 있는 사실을 묻고, 판단 규칙은 `classify.py`에 둡니다.
 - 근거의 인용문을 모델에 쓰게 하지 않습니다. 모델은 저장소, 경로, 줄 번호와 설명만 주고, 내용은 `citations.py`가 읽습니다. 읽은 내용은 공개 PR에 게시되므로 `Checkout.read`로 commit에 있는 파일만 읽고, 파일 시스템 경로로 직접 열지 않습니다.
+- 리뷰 응답의 `data_flows`는 후보보다 먼저 채우는 필수 필드입니다. diff가 쓰거나 지우거나 바꾸는 데이터마다, 그 데이터를 읽는 코드를 Grep으로 찾은 기록입니다. 검색어(`search`)를 비워 둘 수 없고, 읽는 코드(`readers`)의 경로와 줄은 `pipeline`이 checkout에서 확인해 `ungrounded`로 기록합니다. diff 밖에서 데이터를 읽는 코드가 조건을 어기는 문제는 diff만 읽어서는 보이지 않기 때문입니다.
+- 모델이 쓰는 도구에는 쓰기와 실행이 없습니다. 테스트 실행이나 Bash가 필요하다고 느껴도 도구를 늘리기 전에 [ADR 0014](../adr/0014-data-flows-and-read-only-tools.md)의 이유를 확인합니다.
 - 모델에 주는 diff에는 `diff.with_line_numbers`로 새 파일 기준 줄 번호를 붙입니다. 원본 diff를 그대로 주면 모델이 diff 파일 안의 줄 번호를 답합니다.
 - 응답 스키마의 필드를 바꾸면 `prompts.py`, `publisher.py`와 테스트를 함께 고칩니다.
 - 모델 출력에는 checkout의 절대 경로가 섞입니다. `claude.relativize`가 지웁니다. 출력은 공개 PR에 게시되므로 이 처리를 우회하는 경로를 만들지 않습니다.

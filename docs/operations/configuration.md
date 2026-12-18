@@ -32,5 +32,6 @@ App과 fine-grained token 모두 `REPO`에 대해 아래 권한만 줍니다.
 | Contents | Read-only |
 | Pull requests | Read and write |
 | Issues | Read and write (PR 대화 탭의 코멘트) |
+| Checks | Read-only (CI 결과. 없으면 CI를 표시하지 않고 리뷰는 그대로 진행) |
 
 `DOCS_REPO`는 공개 저장소라 App을 설치하지 않고 인증 없이 읽습니다.
