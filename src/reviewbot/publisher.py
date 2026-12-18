@@ -92,6 +92,13 @@ def ci_text(results: list[CheckResult] | None) -> str:
     return ", ".join(states)
 
 
+NOTICE = """\
+🤖 AI 리뷰입니다. 해당 리뷰를 반영할지는 직접 판단해서 정해주세요!
+- bot은 코드를 실행하지 않고, 읽어서 확인합니다.
+- LLM은 매번 리뷰 결과가 달라질 수 있습니다.
+- diff 밖에서의 누락은 놓치기 쉬워, 비즈니스 맥락, 관련된 로직의 영향은 직접 확인해주셔야 합니다."""
+
+
 def _summary(summary: str, findings: list[Finding], dropped: list[Dropped], ci: str) -> str:
     parts = [f"**변경 요약**\n{summary}"]
     questions = [f for f in findings if f.label is Label.QUESTION]
@@ -110,7 +117,7 @@ def _summary(summary: str, findings: list[Finding], dropped: list[Dropped], ci: 
             f"<details>\n<summary>올리지 않은 후보 {len(dropped)}개</summary>\n\n"
             f"{items}\n\n</details>"
         )
-    parts.append("<sub>🤖 AI 리뷰. 반영 여부와 수정, approve는 사람이 정합니다.</sub>")
+    parts.append(NOTICE)
     return "\n\n".join(parts)
 
 

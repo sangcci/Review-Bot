@@ -138,3 +138,11 @@ def test_summary_shows_ci_only_when_known():
     without, _ = render("요약", [], [], {}, "r1", no_citation)
     assert "**CI:** test 통과" in with_ci
     assert "**CI:**" not in without
+
+
+def test_summary_ends_with_the_notice_about_what_the_review_cannot_guarantee():
+    body, _ = render("요약", [], [], {}, "r1", no_citation)
+    assert body.split("\n\n")[-2].startswith("🤖 AI 리뷰입니다.")  # 마지막은 실행 표식
+    assert "코드를 실행하지 않고" in body
+    assert "매번 리뷰 결과가 달라질 수 있습니다" in body
+    assert "직접 확인해주셔야 합니다" in body
