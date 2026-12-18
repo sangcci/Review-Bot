@@ -92,11 +92,15 @@ def ci_text(results: list[CheckResult] | None) -> str:
     return ", ".join(states)
 
 
-NOTICE = """\
+RELIABILITY_URL = (
+    "https://github.com/sangcci/Review-Bot/blob/main/docs/operations/review-reliability.md"
+)
+NOTICE = f"""\
 🤖 AI 리뷰입니다. 해당 리뷰를 반영할지는 직접 판단해서 정해주세요!
 - bot은 코드를 실행하지 않고, 읽어서 확인합니다.
 - LLM은 매번 리뷰 결과가 달라질 수 있습니다.
-- diff 밖에서의 누락은 놓치기 쉬워, 비즈니스 맥락, 관련된 로직의 영향은 직접 확인해주셔야 합니다."""
+- diff 밖에서의 누락은 놓치기 쉬워, 비즈니스 맥락, 관련된 로직의 영향은 직접 확인해주셔야 합니다.
+- 리뷰가 잘하는 것과 놓치기 쉬운 것은 [리뷰 신뢰도]({RELIABILITY_URL})에서 확인할 수 있습니다."""
 
 
 def _summary(summary: str, findings: list[Finding], dropped: list[Dropped], ci: str) -> str:

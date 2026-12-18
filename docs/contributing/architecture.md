@@ -230,6 +230,6 @@ flowchart TD
 | 코드와 문서 읽기 | 봇 | Claude Code를 `--restricted`, Read, Grep, Glob으로 실행 |
 | 코멘트 게시 | 봇 | Python 코드만 게시하고 리뷰 event는 `COMMENT`로 고정 |
 | 봇 호출 | 팀원 | OWNER, MEMBER, COLLABORATOR의 코멘트에만 반응 |
-| 리뷰의 한계 안내 | 봇 | 요약 맨 아래에 코드가 고정 안내를 붙임. 모델이 쓰지 않음 |
+| 리뷰의 한계 안내 | 봇 | 요약 맨 아래에 코드가 고정 안내와 [리뷰 신뢰도](../operations/review-reliability.md) 링크를 붙임. 모델이 쓰지 않음 |
 | 코드 수정, commit | 사람 | 봇에 수정 도구가 없음 |
 | resolve, approve, 머지 | 사람 | 봇에 해당 동작을 구현하지 않음 |

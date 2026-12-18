@@ -146,3 +146,4 @@ def test_summary_ends_with_the_notice_about_what_the_review_cannot_guarantee():
     assert "코드를 실행하지 않고" in body
     assert "매번 리뷰 결과가 달라질 수 있습니다" in body
     assert "직접 확인해주셔야 합니다" in body
+    assert "docs/operations/review-reliability.md" in body

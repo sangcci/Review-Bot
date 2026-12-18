@@ -22,6 +22,10 @@ Log       실행 기록과 지표 저장                                  store.
 
 Claude Code는 `--restricted`로 실행하므로 명령 실행과 파일 수정 도구가 없습니다. GitHub에는 Python 코드만 쓰고, 리뷰 event는 `COMMENT`로 고정합니다.
 
+## 리뷰의 한계
+
+봇은 코드를 실행하지 않고 읽어서 확인하며, 실행마다 결과가 달라질 수 있습니다. 어떤 상황에서 믿을 만하고 어떤 상황에서 놓치거나 틀리기 쉬운지는 [리뷰 신뢰도](docs/operations/review-reliability.md)에 상, 중, 하로 정리했습니다. 리뷰어는 이 목록을 보고 직접 볼 부분을 정합니다.
+
 ## 봇 호출
 
 리뷰 스레드의 답글이나 PR 대화 탭에 `/reviewbot`으로 시작하는 코멘트를 답니다. 저장소의 OWNER, MEMBER, COLLABORATOR만 호출할 수 있습니다.
