@@ -3,7 +3,6 @@ module.exports = {
     { type: 'doc', id: 'README', label: 'README' },
     { type: 'doc', id: 'AGENTS', label: 'AGENTS.md' },
     'docs/proposal',
-    'docs/architecture',
     {
       type: 'category',
       label: '개발',

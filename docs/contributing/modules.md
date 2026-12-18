@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 모듈 구조
 
-전체 흐름은 [리뷰 봇 아키텍처](../architecture.md)에 있습니다. 이 문서는 코드를 고칠 때 필요한 모듈별 책임을 다룹니다.
+전체 흐름은 [아키텍처](architecture.md)에 있습니다. 이 문서는 코드를 고칠 때 필요한 모듈별 책임을 다룹니다.
 
 ```mermaid
 flowchart TD

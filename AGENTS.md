@@ -8,6 +8,7 @@ Python 3.12, uv, PyGithub와 Claude Code CLI를 사용합니다. billit-server�
 
 | 작업 | 읽을 문서 |
 | --- | --- |
+| 처리 흐름, 라벨 결정, 호출 방식과 봇의 권한 변경 | [아키텍처](docs/contributing/architecture.md) |
 | 모듈 추가, 책임 이동과 의존 방향 변경 | [모듈 구조](docs/contributing/modules.md) |
 | Python 코드 작성, 이름과 문구 | [코드 스타일](docs/contributing/code-style.md) |
 | 프롬프트, 응답 스키마, 모델과 `claude` 옵션 변경 | [LLM 호출](docs/contributing/llm.md) |
