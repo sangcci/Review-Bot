@@ -58,6 +58,13 @@ def test_multiple_options_render_as_table():
     assert "| a \\| b | x |" in comments[0].body
 
 
+def test_scenario_and_evidence_are_collapsed():
+    _, comments = render("요약", [finding(Label.REQUIRED)], [], {"A.java": {3}}, "r1", no_citation)
+    body = comments[0].body
+    assert "<details>\n<summary><b>시나리오</b></summary>\n\n1. 요청\n2. 실패\n\n</details>" in body
+    assert "<details>\n<summary><b>근거</b></summary>\n\n**1. 근거**\n\n</details>" in body
+
+
 def test_feedback_reads_label_from_rendered_comment():
     _, comments = render("요약", [finding(Label.REQUIRED)], [], {"A.java": {3}}, "r1", no_citation)
     posted = PostedComment(

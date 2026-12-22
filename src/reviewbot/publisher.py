@@ -39,6 +39,11 @@ def _cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
 
 
+def _details(title: str, content: str) -> str:
+    # summary 다음에 빈 줄이 있어야 GitHub가 안쪽을 Markdown으로 렌더링한다.
+    return f"<details>\n<summary>{title}</summary>\n\n{content}\n\n</details>"
+
+
 def _snippet(evidence: Evidence, citation: Citation) -> str:
     link = f"[{citation.label}]({citation.url})"
     if evidence.source is Source.DOCS:
@@ -51,7 +56,7 @@ def _snippet(evidence: Evidence, citation: Citation) -> str:
 
 
 def _evidence(items: list[Evidence], resolve: Resolver) -> str:
-    blocks = ["**근거**"]
+    blocks = []
     for i, evidence in enumerate(items, 1):
         title = f"**{i}. {' '.join(evidence.note.split())}**"
         citation = resolve(evidence)
@@ -63,9 +68,9 @@ def _text(finding: Finding, resolve: Resolver) -> str:
     parts = [f"**{finding.label}: {finding.title}**"]
     if finding.scenario:
         steps = "\n".join(f"{i}. {step}" for i, step in enumerate(finding.scenario, 1))
-        parts.append(f"**시나리오**\n{steps}")
+        parts.append(_details("<b>시나리오</b>", steps))
     if finding.evidence:
-        parts.append(_evidence(finding.evidence, resolve))
+        parts.append(_details("<b>근거</b>", _evidence(finding.evidence, resolve)))
     if len(finding.options) == 1:
         option = finding.options[0]
         parts.append(f"**수정 방향**\n{option.method} ({option.tradeoff})")
@@ -117,10 +122,7 @@ def _summary(summary: str, findings: list[Finding], dropped: list[Dropped], ci: 
             f"- `{d.candidate.file}:{d.candidate.line}` {d.candidate.title}\n  - {d.reason}"
             for d in dropped
         )
-        parts.append(
-            f"<details>\n<summary>올리지 않은 후보 {len(dropped)}개</summary>\n\n"
-            f"{items}\n\n</details>"
-        )
+        parts.append(_details(f"올리지 않은 후보 {len(dropped)}개", items))
     parts.append(NOTICE)
     return "\n\n".join(parts)
 
@@ -165,7 +167,7 @@ def render_reply(reply: Reply, sha: str, run_id: str, resolve: Resolver) -> str:
     if reply.remaining:
         parts.append("**남은 일**\n" + "\n".join(f"- [ ] {r}" for r in reply.remaining))
     if reply.evidence:
-        parts.append(_evidence(reply.evidence[:_MAX_REPLY_EVIDENCE], resolve))
+        parts.append(f"**근거**\n\n{_evidence(reply.evidence[:_MAX_REPLY_EVIDENCE], resolve)}")
     parts.append("<sub>🤖 AI 답변. resolve와 approve는 사람이 정합니다.</sub>")
     parts.append(MARKER.format(run_id=run_id))
     return "\n\n".join(parts)
