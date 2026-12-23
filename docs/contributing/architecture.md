@@ -63,7 +63,7 @@ flowchart TD
     author["6. 판단과 수정<br/>작성자"]
     merge["7. approve와 머지<br/>리뷰어"]
 
-    open -->|"watch가 발견. draft와<br/>켜기 전의 PR은 제외"| prepare
+    open -->|"watch가 발견. draft, 릴리스 PR과<br/>켜기 전의 PR은 제외"| prepare
     docs -->|읽기| prepare
     prepare --> review
     review -->|라벨 없는 후보| classify

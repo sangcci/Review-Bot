@@ -51,6 +51,9 @@ def review_new(settings: Settings, github: GitHubClient, pipeline: Pipeline, sto
         # watch를 켜기 전부터 열려 있던 PR까지 리뷰하면 구독 한도를 한 번에 쓴다.
         if pr.draft or pr.number in done or pr.created_at < since:
             continue
+        # 릴리스 PR은 develop에 머지된 변경을 모은 것이다. main으로 가는 hotfix는 리뷰한다.
+        if pr.head_ref == "develop" and pr.base_ref == "main":
+            continue
         if settings.author_set and pr.author not in settings.author_set:
             continue
         log.info("리뷰: #%s %s", pr.number, pr.head_sha[:7])

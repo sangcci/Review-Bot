@@ -174,7 +174,9 @@ class PullRequest(BaseModel):
     title: str
     body: str
     author: str
+    base_ref: str
     base_sha: str
+    head_ref: str
     head_sha: str
     draft: bool
     created_at: datetime
